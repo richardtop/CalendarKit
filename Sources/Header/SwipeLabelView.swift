@@ -104,10 +104,12 @@ public final class SwipeLabelView: UIView, DayViewStateUpdating {
 
     // MARK: DayViewStateUpdating
 
-    public func move(from oldDate: Date, to newDate: Date) {
+    public func move(from oldDate: DateComponents, to newDate: DateComponents) {
         guard newDate != oldDate else {
             return
         }
+        let oldDate = oldDate.date(in: calendar)
+        let newDate = newDate.date(in: calendar)
         labels.last!.text = formattedDate(date: newDate)
 
         var direction: AnimationDirection = newDate > oldDate ? .Forward : .Backward
