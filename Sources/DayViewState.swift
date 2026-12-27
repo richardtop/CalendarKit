@@ -1,31 +1,35 @@
 import Foundation
 
 public protocol DayViewStateUpdating: AnyObject {
-    func move(from oldDate: Date, to newDate: Date)
+    func move(from oldDateComponents: DateComponents, to newDateComponents: DateComponents)
 }
 
 public final class DayViewState {
     public private(set) var calendar: Calendar
-    public private(set) var selectedDate: Date
+    public private(set) var selectedDateComponents: DateComponents
+    public var selectedDate: Date {
+        selectedDateComponents.date(in: calendar)
+    }
     private var clients = [DayViewStateUpdating]()
 
     public init(date: Date = Date(), calendar: Calendar = Calendar.autoupdatingCurrent) {
-        let date = date.dateOnly(calendar: calendar)
         self.calendar = calendar
-        self.selectedDate = date
+        self.selectedDateComponents = date.dateOnlyComponents(calendar: calendar)
     }
 
     public func move(to date: Date) {
-        let date = date.dateOnly(calendar: calendar)
-        notify(clients: clients, moveTo: date)
-        selectedDate = date
+        move(to: date.dateOnlyComponents(calendar: calendar), notifying: clients)
+    }
+
+    public func move(to dateComponents: DateComponents) {
+        guard let year = dateComponents.year, let month = dateComponents.month, let day = dateComponents.day else { return }
+        let newDateComponents = DateComponents(year: year, month: month, day: day)
+        guard newDateComponents.isValidDate(in: calendar) else { return }
+        move(to: newDateComponents, notifying: clients)
     }
 
     public func client(client: DayViewStateUpdating, didMoveTo date: Date) {
-        let date = date.dateOnly(calendar: calendar)
-        notify(clients: allClientsWithout(client: client),
-               moveTo: date)
-        selectedDate = date
+        move(to: date.dateOnlyComponents(calendar: calendar), notifying: allClientsWithout(client: client))
     }
 
     public func subscribe(client: DayViewStateUpdating) {
@@ -40,9 +44,12 @@ public final class DayViewState {
         clients.filter{$0 !== client}
     }
 
-    private func notify(clients: [DayViewStateUpdating], moveTo date: Date) {
+    private func move(to newDateComponents: DateComponents, notifying clients: [DayViewStateUpdating]) {
+        let oldDateComponents = selectedDateComponents
+        guard newDateComponents != oldDateComponents else { return }
         for client in clients {
-            client.move(from: selectedDate, to: date)
+            client.move(from: oldDateComponents, to: newDateComponents)
         }
+        selectedDateComponents = newDateComponents
     }
 }

@@ -1,17 +1,18 @@
 import Foundation
 
 extension Date {
+    func dateOnlyComponents(calendar: Calendar) -> DateComponents {
+        let parts = calendar.dateComponents([.year, .month, .day], from: self)
+        return DateComponents(year: parts.year, month: parts.month, day: parts.day)
+    }
+
     func dateOnly(calendar: Calendar) -> Date {
-        let yearComponent = calendar.component(.year, from: self)
-        let monthComponent = calendar.component(.month, from: self)
-        let dayComponent = calendar.component(.day, from: self)
-        let zone = calendar.timeZone
-        
-        let newComponents = DateComponents(timeZone: zone,
-                                           year: yearComponent,
-                                           month: monthComponent,
-                                           day: dayComponent)
-        let returnValue = calendar.date(from: newComponents)
-        return returnValue!
+        dateOnlyComponents(calendar: calendar).date(in: calendar)
+    }
+}
+
+extension DateComponents {
+    func date(in calendar: Calendar) -> Date {
+        calendar.date(from: self)!
     }
 }
