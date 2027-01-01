@@ -143,6 +143,13 @@ public class DayView: UIView, TimelinePagerViewDelegate {
         timelinePagerView.scrollToFirstEventIfNeeded(animated: animated)
     }
     
+    /// Returns the current page's view for this descriptor, or nil if it has none.
+    /// Resolve the server record to the same descriptor instance returned by `eventsForDate(_:)`.
+    /// Use the view as the popover's `sourceView` and its `bounds` as the `sourceRect`.
+    public func eventViewFor(eventDescriptor: EventDescriptor) -> EventView? {
+        timelinePagerView.eventViewFor(eventDescriptor: eventDescriptor)
+    }
+
     public func reloadData() {
         timelinePagerView.reloadData()
     }

@@ -175,6 +175,10 @@ public final class TimelinePagerView: UIView, UIGestureRecognizerDelegate, UIScr
         }
     }
 
+    func eventViewFor(eventDescriptor: EventDescriptor) -> EventView? {
+        currentTimeline?.timeline.eventViewFor(eventDescriptor: eventDescriptor)
+    }
+
     public func reloadData() {
         pagingViewController.children.forEach({ (controller) in
             if let controller = controller as? TimelineContainerController {

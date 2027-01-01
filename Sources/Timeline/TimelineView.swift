@@ -233,6 +233,12 @@ public final class TimelineView: UIView {
         }
     }
 
+    func eventViewFor(eventDescriptor: EventDescriptor) -> EventView? {
+        layoutIfNeeded()
+        return eventViews.first { $0.descriptor === eventDescriptor }
+            ?? allDayView.eventViews.first { $0.descriptor === eventDescriptor }
+    }
+
     private func findEventView(at point: CGPoint) -> EventView? {
         for eventView in allDayView.eventViews {
             let frame = eventView.convert(eventView.bounds, to: self)

@@ -71,6 +71,13 @@ open class DayViewController: UIViewController, EventDataSource, DayViewDelegate
         dayView.move(to: date)
     }
 
+    /// Returns the current page's view for this descriptor, or nil if it has none.
+    /// Resolve the server record to the same descriptor instance returned by `eventsForDate(_:)`.
+    /// Use the view as the popover's `sourceView` and its `bounds` as the `sourceRect`.
+    public func eventViewFor(eventDescriptor: EventDescriptor) -> EventView? {
+        dayView.eventViewFor(eventDescriptor: eventDescriptor)
+    }
+
     open func reloadData() {
         dayView.reloadData()
     }
