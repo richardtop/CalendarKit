@@ -76,6 +76,92 @@ override func dayViewDidLongPressEventView(_ eventView: EventView) {
 }
 ```
 
+### Use DayHeaderView on its own
+You can embed `DayHeaderView` in a plain `UIViewController` without `DayView` or `DayViewController`. Give `DayHeaderView` an explicit height (such as `88` pt), create a `DayViewState` with the same `Calendar`, and keep `state` in a strong property because `header.state` is `weak`.
+
+Assigning `header.state = state` subscribes the header automatically. To react to date changes in your own UI, subscribe a `DayViewStateUpdating` observer to `state`:
+
+- `DayViewState` notifies subscribers in `move(from:to:)` **before** updating `selectedDate`, so read the incoming `newDateComponents` instead of `state.selectedDate`.
+- Subscribing does not send an initial callback, so initialize your UI from `state.selectedDate` when wiring it up.
+- `DayViewState` retains its subscribers strongly, so reference views or controllers weakly from the observer to avoid a retain cycle.
+- To select a date from app code, call `state.move(to:)` so both the header and any subscribed observers update together.
+
+```swift
+import UIKit
+import CalendarKit
+
+final class StandaloneHeaderViewController: UIViewController {
+    private let calendar = Calendar.autoupdatingCurrent
+    private lazy var state = DayViewState(calendar: calendar)
+    private lazy var header = DayHeaderView(calendar: calendar)
+    private let selectedDateLabel = UILabel()
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        if #available(iOS 13.0, *) {
+            view.backgroundColor = .systemBackground
+        } else {
+            view.backgroundColor = .white
+        }
+
+        header.translatesAutoresizingMaskIntoConstraints = false
+        selectedDateLabel.translatesAutoresizingMaskIntoConstraints = false
+        selectedDateLabel.textAlignment = .center
+
+        view.addSubview(header)
+        view.addSubview(selectedDateLabel)
+
+        NSLayoutConstraint.activate([
+            header.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            header.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+            header.heightAnchor.constraint(equalToConstant: 88),
+
+            selectedDateLabel.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 24),
+            selectedDateLabel.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+            selectedDateLabel.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16)
+        ])
+
+        header.state = state
+
+        let observer = SelectedDateObserver(calendar: calendar, label: selectedDateLabel)
+        state.subscribe(client: observer)
+        observer.update(with: state.selectedDate)
+    }
+
+    func selectDate(_ date: Date) {
+        state.move(to: date)
+    }
+}
+
+private final class SelectedDateObserver: DayViewStateUpdating {
+    private let calendar: Calendar
+    private weak var label: UILabel?
+    private let formatter: DateFormatter
+
+    init(calendar: Calendar, label: UILabel) {
+        self.calendar = calendar
+        self.label = label
+
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
+        self.formatter = formatter
+    }
+
+    func update(with date: Date) {
+        label?.text = formatter.string(from: date)
+    }
+
+    func move(from oldDateComponents: DateComponents, to newDateComponents: DateComponents) {
+        guard let date = calendar.date(from: newDateComponents) else { return }
+        update(with: date)
+    }
+}
+```
+
 ## Localization
 CalendarKit supports localization and uses iOS default locale to display month and day names. First day of the week is also selected according to the iOS locale.
 
